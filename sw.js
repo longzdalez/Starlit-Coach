@@ -1,9 +1,9 @@
 // Starlit Living service worker: makes the app work offline.
 // Change the number in CACHE every time any file changes, so phones pick up the new version.
-const CACHE = 'sl-v1';
+const CACHE = 'sl-v2';
 const FILES = [
   './', 'index.html', 'style-v3.css', 'style-v5-extra.css', 'app-v6.js', 'about-v1.js', 'folders-v1.js', 'extras-v1.js', 'reminders-v1.js', 'day-v1.js', 'colours-v1.js', 'manifest.json', 'site.json', 'quotes.json', 'reels.json', 'links.json', 'guides/guides.json',
-  'img/logo.svg', 'img/icon-192.png', 'img/icon-512.png', 'img/icon-maskable.png', 'img/apple-touch-icon.png',
+  'img/logo.svg', 'img/icon-192%20(1).png', 'img/icon-512%20(1).png', 'img/icon-maskable.png', 'img/apple-touch-icon%20(1).png',
 ];
 
 self.addEventListener('install', e => {
