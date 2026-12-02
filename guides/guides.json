@@ -1,0 +1,39 @@
+[
+ {
+  "folder": "Looking After Yourself",
+  "icon": "🌿",
+  "cover": "",
+  "guides": [
+   {"title": "Introduction", "file": "self-care/01_introduction.md", "image": ""},
+   {"title": "Sleep", "file": "self-care/02_sleep.md", "image": ""},
+   {"title": "Nourishing Your Body", "file": "self-care/03_nourishing_your_body.md", "image": ""},
+   {"title": "Moving Your Body", "file": "self-care/04_moving_your_body.md", "image": ""},
+   {"title": "Calming Your Mind", "file": "self-care/05_calming_your_mind.md", "image": ""},
+   {"title": "Time in Nature", "file": "self-care/06_time_in_nature.md", "image": ""},
+   {"title": "When You're Struggling", "file": "self-care/07_when_youre_struggling.md", "image": ""}
+  ]
+ },
+ {
+  "folder": "A Happy, Contented Life",
+  "icon": "✨",
+  "cover": "",
+  "guides": [
+   {"title": "What Happiness Really Is", "file": "happy-life/01_what_happiness_is.md", "image": ""},
+   {"title": "Gratitude", "file": "happy-life/02_gratitude.md", "image": ""},
+   {"title": "Connection and Kindness", "file": "happy-life/03_connection_and_kindness.md", "image": ""},
+   {"title": "Meaning and Purpose", "file": "happy-life/04_meaning_and_purpose.md", "image": ""},
+   {"title": "Self-Compassion and Letting Go", "file": "happy-life/05_self_compassion.md", "image": ""},
+   {"title": "Simple Daily Rituals", "file": "happy-life/06_simple_daily_rituals.md", "image": ""}
+  ]
+ },
+ {
+  "folder": "Habits & Reflection",
+  "icon": "🌱",
+  "cover": "",
+  "guides": [
+   {"title": "Building Habits That Last", "file": "habits/01_building_habits.md", "image": ""},
+   {"title": "Setting Intentions", "file": "habits/02_setting_intentions.md", "image": ""},
+   {"title": "Journaling for Wellbeing", "file": "habits/03_journaling.md", "image": ""}
+  ]
+ }
+]
