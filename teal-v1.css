@@ -1,0 +1,33 @@
+/* Starlit Living: teal glow edges.
+   A soft aurora-teal edge that is brightest in the top-left corner and fades
+   away across the box, with a faint teal echo in the bottom-right corner, so
+   the cards and the boxes inside them look lit and 3D. */
+:root {
+  --teal-edge: linear-gradient(140deg,
+    rgba(150, 255, 236, .95) 0%,
+    rgba(47, 232, 207, .7) 10%,
+    rgba(47, 232, 207, .28) 28%,
+    rgba(47, 232, 207, .06) 48%,
+    transparent 62%,
+    rgba(47, 232, 207, .12) 82%,
+    rgba(47, 232, 207, .38) 100%);
+  --raised: 0 1px 0 rgba(255, 255, 255, .18) inset, 0 -1px 0 rgba(0, 0, 0, .25) inset, 0 10px 30px rgba(12, 2, 24, .45), 0 2px 6px rgba(12, 2, 24, .35), -5px -5px 22px -12px rgba(47, 232, 207, .6);
+}
+
+/* big cards: teal edge in place of the pink one */
+.card::before { padding: 1.4px; background: var(--teal-edge); }
+
+/* boxes inside the cards */
+button.tile, .month .day, .wday, button.mline, .checkin, .scale button, button.ghost:not(.small):not(.tiny) {
+  position: relative; border-color: rgba(47, 232, 207, .07);
+}
+button.tile::before, .month .day::before, .wday::before, button.mline::before, .checkin::before, .scale button::before, button.ghost:not(.small):not(.tiny)::before {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1.2px; pointer-events: none;
+  background: var(--teal-edge); opacity: .85;
+  -webkit-mask: linear-gradient(#000000 0 0) content-box, linear-gradient(#000000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+}
+button.tile { box-shadow: 0 1px 0 rgba(255, 255, 255, .14) inset, 0 6px 14px rgba(0, 0, 0, .25), -3px -3px 14px -9px rgba(47, 232, 207, .55); }
+.month .day { box-shadow: 0 1px 0 rgba(255, 255, 255, .07) inset, 0 2px 4px rgba(0, 0, 0, .2), -2px -2px 8px -6px rgba(47, 232, 207, .5); }
+
+/* keep today and the chosen day clear */
+.month .day.sel::before, .month .day.today::before, .wday.today::before { opacity: .35; }
