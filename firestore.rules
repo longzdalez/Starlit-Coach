@@ -1,0 +1,166 @@
+rules_version = '2';
+// Starlit Coach: who may read and write what.
+// Deployed automatically by the GitHub workflow (.github/workflows/deploy-firebase.yml).
+// Money, hours, payments and chat rooms are written only by the server functions.
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function isAdmin() { return signedIn() && exists(/databases/$(db)/documents/admins/$(uid())); }
+    function isTrainer() { return signedIn() && exists(/databases/$(db)/documents/trainers/$(uid())); }
+    function liveTrainer() { return isTrainer() && get(/databases/$(db)/documents/trainers/$(uid())).data.status == 'live'; }
+    function userDoc(id) { return get(/databases/$(db)/documents/users/$(id)).data; }
+    function myClient(cid) { return isTrainer() && userDoc(cid).trainerId == uid(); }
+    function activeMe() { return userDoc(uid()).status == 'active'; }
+    function str(s, max) { return s is string && s.size() <= max; }
+    function nowish(t) { return t is int && t > request.time.toMillis() - 300000 && t < request.time.toMillis() + 300000; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    // No phone numbers, emails, links, social media or "outside the app" talk (protects clients and the business).
+    function clean(s) {
+      return !s.lower().matches('(?s).*((\\d[ ()./-]?){9,}|[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}|https?:|www\\.|\\.(com|co\\.uk|uk|net|org|io|me|app|link)\\b|whats ?app|insta(gram)?\\b|snap ?chat|telegram|signal app|facebook|\\bfb\\b|tik ?tok|twitter|\\bx\\.com|messenger|linked ?in|my number|phone number|text me|dm me|email me|e-mail me|pay me direct|paypal|bank details|sort code|account number|cash in hand|off the app|outside the app|private sessions?).*');
+    }
+
+    // The owners: add a document here by hand in the console, named with your account ID.
+    match /admins/{id} {
+      allow read: if signedIn() && uid() == id;
+      allow write: if false;
+    }
+
+    match /settings/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Email addresses: only the person and the owners can see them (never trainers).
+    match /private/{id} {
+      allow read: if signedIn() && (uid() == id || isAdmin());
+      allow create: if signedIn() && uid() == id && request.resource.data.keys().hasOnly(['email'])
+        && request.resource.data.email == request.auth.token.email.lower();
+      allow update, delete: if isAdmin();
+    }
+
+    // Accounts. Only the server (after payment) or the owners can set someone's trainer.
+    match /users/{id} {
+      allow read: if signedIn() && (uid() == id || isAdmin() || (isTrainer() && resource.data.trainerId == uid()));
+      allow create: if signedIn() && uid() == id
+        && request.resource.data.keys().hasOnly(['name', 'goals', 'status', 'trainerId', 'created'])
+        && request.resource.data.status == 'active' && request.resource.data.trainerId == ''
+        && str(request.resource.data.name, 40) && request.resource.data.name.size() > 0
+        && str(request.resource.data.goals, 400);
+      allow update: if isAdmin() || (signedIn() && uid() == id && changed().hasOnly(['name', 'goals'])
+        && str(request.resource.data.name, 40) && str(request.resource.data.goals, 400));
+      allow delete: if isAdmin();
+    }
+
+    // Trainer applications: sent once by the applicant, decided by the owners.
+    match /applications/{id} {
+      allow read: if signedIn() && (uid() == id || isAdmin());
+      allow create: if signedIn() && uid() == id
+        && request.resource.data.keys().hasOnly(['name', 'icon', 'specialities', 'bio', 'quals', 'insurance', 'rate', 'agreed', 'status', 'at'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.rate is int && request.resource.data.rate >= 1000 && request.resource.data.rate <= 30000
+        && str(request.resource.data.name, 40) && str(request.resource.data.icon, 16) && str(request.resource.data.bio, 300)
+        && str(request.resource.data.quals, 300) && str(request.resource.data.insurance, 120)
+        && request.resource.data.specialities is list && request.resource.data.specialities.size() <= 14
+        && clean(request.resource.data.bio);
+      allow update, delete: if isAdmin();
+    }
+
+    // Trainer profiles: created by the owners; a trainer may edit their own name, picture, bio and rate.
+    // "payouts" is set by the server once Stripe has checked them.
+    match /trainers/{id} {
+      allow read: if signedIn();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (signedIn() && uid() == id && changed().hasOnly(['name', 'icon', 'bio', 'rate'])
+            && str(request.resource.data.name, 40) && str(request.resource.data.icon, 16) && str(request.resource.data.bio, 300)
+            && clean(request.resource.data.bio)
+            && request.resource.data.rate is int && request.resource.data.rate >= 1000 && request.resource.data.rate <= 30000);
+    }
+    match /trainerPrivate/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // Hours bought and payments: written only by the server.
+    match /credits/{id} {
+      allow read: if isAdmin() || (signedIn() && (resource.data.clientId == uid() || resource.data.trainerId == uid()));
+      allow write: if false;
+    }
+    match /payments/{id} {
+      allow read: if isAdmin() || (signedIn() && (resource.data.clientId == uid() || resource.data.trainerId == uid()));
+      allow write: if false;
+    }
+
+    // One private conversation per client and trainer, created by the server after the first payment.
+    match /chats/{cid} {
+      allow read: if isAdmin() || (signedIn() && (resource.data.clientId == uid() || (isTrainer() && resource.data.trainerId == uid())));
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (signedIn() && resource.data.clientId == uid() && activeMe() && userDoc(uid()).trainerId == resource.data.trainerId
+            && changed().hasOnly(['lastAt', 'lastText', 'lastFrom', 'seenClient'])
+            && (!changed().hasAny(['lastFrom']) || request.resource.data.lastFrom == uid()))
+        || (isTrainer() && resource.data.trainerId == uid() && myClient(resource.data.clientId)
+            && changed().hasOnly(['lastAt', 'lastText', 'lastFrom', 'seenTrainer'])
+            && (!changed().hasAny(['lastFrom']) || request.resource.data.lastFrom == uid()));
+
+      match /messages/{mid} {
+        function chat() { return get(/databases/$(db)/documents/chats/$(cid)).data; }
+        allow read: if isAdmin() || (signedIn() && (chat().clientId == uid() || (isTrainer() && chat().trainerId == uid())));
+        allow create: if signedIn() && request.resource.data.keys().hasOnly(['from', 'text', 'at'])
+          && request.resource.data.from == uid()
+          && str(request.resource.data.text, 2000) && request.resource.data.text.size() > 0
+          && nowish(request.resource.data.at) && clean(request.resource.data.text)
+          && (isAdmin()
+              || (chat().clientId == uid() && activeMe() && userDoc(uid()).trainerId == chat().trainerId)
+              || (chat().trainerId == uid() && liveTrainer() && myClient(chat().clientId)));
+        allow update: if false;
+        allow delete: if isAdmin();
+      }
+    }
+
+    // Blocked attempts to share contact details: anyone can report their own, only the owners can read.
+    match /flags/{id} {
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['from', 'chat', 'at', 'kind'])
+        && request.resource.data.from == uid() && nowish(request.resource.data.at)
+        && str(request.resource.data.kind, 20) && str(request.resource.data.chat, 200);
+      allow read, update, delete: if isAdmin();
+    }
+
+    // The personal plan: written by the client's current trainer (or the owners); the client may only tick items off.
+    match /plans/{cid} {
+      allow read: if isAdmin() || (signedIn() && uid() == cid) || myClient(cid);
+      allow create: if isAdmin() || myClient(cid);
+      allow update: if isAdmin()
+        || (myClient(cid) && (!('note' in request.resource.data) || (str(request.resource.data.note, 1000) && clean(request.resource.data.note))))
+        || (signedIn() && uid() == cid && activeMe() && changed().hasOnly(['ticks']));
+      allow delete: if isAdmin();
+    }
+
+    // Progress the client chooses to share: numbers only, at most 31 days.
+    match /progress/{cid} {
+      allow read: if isAdmin() || (signedIn() && uid() == cid) || myClient(cid);
+      allow write: if signedIn() && uid() == cid && activeMe() && request.resource.data.keys().hasOnly(['days', 'updatedAt'])
+        && request.resource.data.days is list && request.resource.data.days.size() <= 31;
+    }
+
+    // Sessions: logged by the trainer, confirmed by the client through the server (which pays the trainer).
+    // The client may only mark a waiting session as disputed.
+    match /sessions/{sid} {
+      allow read: if isAdmin() || (signedIn() && (resource.data.clientId == uid() || resource.data.trainerId == uid()));
+      allow create: if liveTrainer()
+        && request.resource.data.keys().hasOnly(['clientId', 'trainerId', 'date', 'minutes', 'note', 'status', 'loggedAt'])
+        && request.resource.data.trainerId == uid() && myClient(request.resource.data.clientId)
+        && request.resource.data.status == 'logged'
+        && request.resource.data.minutes is int && request.resource.data.minutes >= 15 && request.resource.data.minutes <= 180
+        && request.resource.data.date is string && request.resource.data.date.size() == 10
+        && str(request.resource.data.note, 120) && clean(request.resource.data.note)
+        && nowish(request.resource.data.loggedAt);
+      allow update: if isAdmin()
+        || (signedIn() && resource.data.clientId == uid() && resource.data.status == 'logged'
+            && request.resource.data.status == 'disputed' && changed().hasOnly(['status', 'disputedAt']));
+      allow delete: if isAdmin();
+    }
+  }
+}
