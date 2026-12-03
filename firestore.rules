@@ -120,6 +120,12 @@ service cloud.firestore {
       }
     }
 
+    // Signed coach agreements (the paper trail): written only by the server; the coach and the owners can read them.
+    match /agreements/{id} {
+      allow read: if isAdmin() || (signedIn() && id.matches(uid() + '_v[0-9]+'));
+      allow write: if false;
+    }
+
     // Blocked attempts to share contact details: anyone can report their own, only the owners can read.
     match /flags/{id} {
       allow create: if signedIn() && request.resource.data.keys().hasOnly(['from', 'chat', 'at', 'kind'])
