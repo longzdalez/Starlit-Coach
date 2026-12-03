@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Starlit Living",
-  "short_name": "Starlit Living",
-  "description": "Daily practices, mood and energy check-ins, sleep, journal, guides and reels for a happy, contented life. Free, and kept only on your phone.",
+  "name": "Starlit Coach",
+  "short_name": "Starlit Coach",
+  "description": "Your personal trainer for mind, body and soul: messages, video calls and a personal plan.",
   "lang": "en-GB",
   "start_url": "./",
   "scope": "./",
