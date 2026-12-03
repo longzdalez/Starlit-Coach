@@ -169,3 +169,56 @@ exports.resolveSession = onCall(async req => {
   if (action === 'void') { await db.doc('sessions/' + sessionId).update({ status: 'void', voidedBy: uid, voidedAt: Date.now() }); return { ok: true }; }
   throw new HttpsError('invalid-argument', 'Unknown action.');
 });
+
+/* ---------- The coach agreement: signing and counter-signing (paper trail) ---------- */
+// The agreement text is the file the app shows (agreement-v1.md on the website), so both sides fingerprint the same text.
+const AGREEMENT_FILES = { v1: 'agreement-v1.md' };
+const agreementText = async v => { if (!AGREEMENT_FILES[v]) return null; const r = await fetch(APP() + AGREEMENT_FILES[v] + '?t=' + Date.now()); if (!r.ok) throw new HttpsError('unavailable', 'Could not load the agreement. Please try again.'); return r.text(); };
+const sha256 = t => require('crypto').createHash('sha256').update(t, 'utf8').digest('hex');
+const who = req => {
+  const h = (req.rawRequest && req.rawRequest.headers) || {};
+  return { ip: String(h['x-forwarded-for'] || (req.rawRequest && req.rawRequest.ip) || '').split(',')[0].trim().slice(0, 60), ua: String(h['user-agent'] || '').slice(0, 300) };
+};
+
+exports.agreementViewed = onCall(async req => {
+  const uid = signedIn(req), version = String((req.data || {}).version || 'v1');
+  if (!AGREEMENT_FILES[version]) throw new HttpsError('invalid-argument', 'Unknown agreement.');
+  const ref = db.doc(`agreements/${uid}_${version}`), snap = await ref.get();
+  if (snap.exists && snap.data().signedAt) return { ok: true };
+  const w = who(req);
+  await ref.set({ uid, version, status: 'viewed', viewedAt: Date.now(), events: admin.firestore.FieldValue.arrayUnion({ ev: 'viewed', by: uid, at: Date.now(), ...w }) }, { merge: true });
+  return { ok: true };
+});
+
+exports.signAgreement = onCall(async req => {
+  const uid = signedIn(req), { version = 'v1', hash, typedName } = req.data || {};
+  const text = await agreementText(version);
+  if (!text) throw new HttpsError('invalid-argument', 'Unknown agreement.');
+  if (hash !== sha256(text)) throw new HttpsError('failed-precondition', 'The agreement has changed since you opened it. Please close it, open it again and read the latest version.');
+  const name = String(typedName || '').trim();
+  if (name.length < 3 || name.length > 80) throw new HttpsError('invalid-argument', 'Please type your full legal name.');
+  const ref = db.doc(`agreements/${uid}_${version}`), counter = db.doc('settings/counters'), w = who(req), at = Date.now();
+  return db.runTransaction(async tx => {
+    const [snap, cnt] = await Promise.all([tx.get(ref), tx.get(counter)]);
+    if (snap.exists && snap.data().signedAt) return { ref: snap.data().ref };
+    const n = ((cnt.data() || {}).agreements || 0) + 1;
+    const number = 'SC-AGR-' + String(n).padStart(4, '0');
+    const events = [...((snap.data() || {}).events || []), { ev: 'signed', by: uid, at, ...w }];
+    tx.set(counter, { agreements: n }, { merge: true });
+    tx.set(ref, { uid, version, status: 'signed', ref: number, hash, typedName: name, email: req.auth.token.email || '', signedAt: at, ip: w.ip, ua: w.ua, events }, { merge: true });
+    return { ref: number };
+  });
+});
+
+exports.countersignAgreement = onCall(async req => {
+  const uid = signedIn(req);
+  if (!(await isAdmin(uid))) throw new HttpsError('permission-denied', 'Owner only.');
+  const { coachId, version = 'v1', directorName } = req.data || {};
+  const ref = db.doc(`agreements/${coachId}_${version}`), snap = await ref.get();
+  if (!snap.exists || !snap.data().signedAt) throw new HttpsError('failed-precondition', 'The coach has not signed yet.');
+  if (snap.data().counterAt) return { ok: true };
+  const w = who(req), at = Date.now(), name = String(directorName || '').trim().slice(0, 80) || 'Director';
+  await ref.update({ status: 'complete', counterBy: uid, counterName: name, counterEmail: req.auth.token.email || '', counterAt: at, counterIp: w.ip, counterUa: w.ua,
+    events: admin.firestore.FieldValue.arrayUnion({ ev: 'countersigned', by: uid, name, at, ...w }) });
+  return { ok: true };
+});
