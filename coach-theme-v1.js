@@ -23,7 +23,7 @@
   }
   const PALETTES = {
     // Bright emerald green, gold lining, orange-gold buttons
-    emerald: { goldLine: true, btn: 27, btnL: 1.0, acc: 44, pop: 44, bg: 155, bgS: 1.35, bgL: 1.0, head: 44, headL: 1.0,
+    emerald: { goldLine: true, cardTop: 'rgba(7, 60, 66, .90)', cardBot: 'rgba(2, 28, 36, .94)', btn: 27, btnL: 1.0, acc: 44, pop: 44, bg: 155, bgS: 1.35, bgL: 1.0, head: 44, headL: 1.0,
                moon: ['#fff1c9', '#ffc247', '#ff8a2a'], sky: ['#04382b', '#0a6a4e', '#0e8a63'],
                glowA: 'rgba(255, 200, 80, .24)', glowB: 'rgba(70, 235, 160, .32)', glowC: 'rgba(60, 200, 210, .20)', theme: '#05392c' },
   };
@@ -134,7 +134,7 @@
   // Extra touches that the colour shift alone can't make.
   const extra = document.createElement('style');
   extra.textContent = `
-    :root { --bg1: ${P.sky[0]}; --bg2: ${P.sky[1]}; }
+    :root { --bg1: ${P.sky[0]}; --bg2: ${P.sky[1]};${P.cardTop ? ` --card-top: ${P.cardTop}; --card-bot: ${P.cardBot};` : ''} }
   `;
   extra.textContent += `
     #bg { background:
@@ -149,7 +149,7 @@
     .card::before { padding: 1.6px !important; background: linear-gradient(140deg, rgba(255, 238, 170, 1) 0%, rgba(255, 200, 90, .8) 14%, rgba(255, 190, 80, .28) 34%, rgba(255, 190, 80, .06) 52%, transparent 64%, rgba(255, 195, 90, .18) 84%, rgba(255, 210, 110, .55) 100%) !important; }
     .card { box-shadow: 0 1px 0 rgba(255, 235, 170, .22) inset, 0 12px 30px rgba(0, 0, 0, .42), 0 2px 6px rgba(0, 0, 0, .3), -5px -5px 22px -12px rgba(255, 200, 90, .55) !important; }
     /* gold lines round the tabs and the boxes inside the cards */
-    .tabs, .seg { border: 1.4px solid rgba(255, 205, 100, .6) !important; background: rgba(0, 0, 0, .28) !important; border-radius: 16px !important; }
+    .tabs, .seg { border: 1.4px solid rgba(255, 205, 100, .6) !important; background: rgba(0, 12, 18, .55) !important; border-radius: 16px !important; }
     button.tile, .checkin, button.mline, .stat, .month .day, .wday, .scale button:not(.sel) { border: 1px solid rgba(255, 205, 100, .42) !important; }
     button.ghost, .btn.ghost { border: 1px solid rgba(255, 205, 100, .55) !important; color: #ffe6a8 !important; }
     button.tile::before, .checkin::before, button.mline::before, button.ghost::before, .scale button::before, .month .day::before, .wday::before { display: none !important; }
@@ -157,7 +157,7 @@
     #splash .sub { color: #fff1c4 !important; -webkit-text-fill-color: currentColor; background: none !important; opacity: 1 !important; }
     input, textarea, select { border: 1px solid rgba(255, 205, 100, .4) !important; }
     /* the inner "when" boxes in the mood sheet sit a shade darker than the sheet so the buttons inside stand out */
-    .checkin { background: rgba(0, 0, 0, .30) !important; }
+    .checkin { background: rgba(0, 14, 20, .45) !important; }
     .scale button:not(.sel) { background: rgba(255, 255, 255, .10) !important; color: #fff !important; }
   `;
   document.head.appendChild(extra); extra.__cc = 1; try { done.add(extra.sheet); } catch (e) {}
