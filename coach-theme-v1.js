@@ -23,7 +23,7 @@
   }
   const PALETTES = {
     // Bright emerald green, gold lining, orange-gold buttons
-    emerald: { goldLine: true, cardTop: 'rgba(7, 60, 66, .90)', cardBot: 'rgba(2, 28, 36, .94)', btn: 27, btnL: 1.0, acc: 44, pop: 44, bg: 155, bgS: 1.35, bgL: 1.0, head: 44, headL: 1.0,
+    emerald: { goldLine: true, cardTop: 'rgba(7, 60, 66, .90)', cardBot: 'rgba(2, 28, 36, .94)', text: '#ffffff', muted: '#e3f2ee', btn: 27, btnL: 1.0, acc: 44, pop: 44, bg: 155, bgS: 1.35, bgL: 1.0, head: 44, headL: 1.0,
                moon: ['#fff1c9', '#ffc247', '#ff8a2a'], sky: ['#04382b', '#0a6a4e', '#0e8a63'],
                glowA: 'rgba(255, 200, 80, .24)', glowB: 'rgba(70, 235, 160, .32)', glowC: 'rgba(60, 200, 210, .20)', theme: '#05392c' },
   };
@@ -134,7 +134,7 @@
   // Extra touches that the colour shift alone can't make.
   const extra = document.createElement('style');
   extra.textContent = `
-    :root { --bg1: ${P.sky[0]}; --bg2: ${P.sky[1]};${P.cardTop ? ` --card-top: ${P.cardTop}; --card-bot: ${P.cardBot};` : ''} }
+    :root { --bg1: ${P.sky[0]}; --bg2: ${P.sky[1]};${P.cardTop ? ` --card-top: ${P.cardTop}; --card-bot: ${P.cardBot};` : ''}${P.text ? ` --text: ${P.text}; --muted: ${P.muted};` : ''} }
   `;
   extra.textContent += `
     #bg { background:
