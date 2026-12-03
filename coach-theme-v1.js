@@ -1,9 +1,9 @@
-/* Starlit Coach: "Gold" colours.
+/* Starlit Coach: "Gold and Aqua" colours.
    Starlit Coach shares its look with Starlit Living, so this file gives it its own colours
-   without touching the shared style files: a warm golden-orange sky, cream glass cards,
-   deep navy buttons and icons, and burnt-orange headings. It runs straight after the style
-   files load (before the page is drawn) and also recolours anything added later.
-   Add ?palette=name to the address to try another palette if more are added. */
+   without touching the shared style files: a golden-orange sky, bright aqua-blue cards with
+   gold edges, gold tabs and boxes, hot-pink pills and tangerine buttons. It runs straight
+   after the style files load (before the page is drawn) and also recolours anything added later.
+   To add another palette, copy the one in PALETTES and open the app with ?palette=name. */
 (() => {
   'use strict';
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -21,18 +21,26 @@
     return [r, g, b].map(v => Math.round((v + m) * 255));
   }
   const PALETTES = {
-    // Gold: warm golden-orange background, cream glass cards, deep navy buttons with white text
-    gold:  { light: true, darkBtn: true, btn: 226, btnS: 0.55, acc: 8, pop: 340, bg: 38, bgS: 1, bgL: 1, head: 14, headL: 0.5, maxL: 0.42,
-             ink: [52, 30, 22], muted: [118, 82, 58], moon: ['#4a5aa0', '#25316a', '#141c42'],
-             sky: ['#ffd889', '#ffbe6b', '#ff9d5c'], glowA: 'rgba(255, 120, 70, .45)', glowB: 'rgba(255, 245, 210, .70)', theme: '#ffd889' },
+    // Aqua, brighter: lighter, more vivid sky-cyan cards
+    aqua: { goldTouch: true, mixed: true, btn: 22, btnL: 1.0, acc: 48, pop: 20, bg: 197, bgS: 1.5, bgAdd: 0.12, bgL: 1.55, bgMax: 0.62, head: 52, headL: 1.08,
+             moon: ['#fff6d6', '#ffc23e', '#ff7a2a'], sky: ['#ffdc7c', '#ffbf58', '#ffa04a'],
+             glowA: 'rgba(255, 130, 50, .45)', glowB: 'rgba(255, 250, 220, .85)', theme: '#0aa4e0', bar: '#0b9be0', ink: '#3a1a06' },
   };
-  const P = PALETTES[(new URLSearchParams(location.search).get('palette')) || 'gold'] || PALETTES.gold;
+  const P = PALETTES[(new URLSearchParams(location.search).get('palette')) || 'aqua'] || PALETTES.aqua;
   window.coachPalette = P;
   // The colour families of Starlit Living, and what each becomes in Starlit Coach.
   const made = new Set();                                             // colours this file produced: never shift them again
   function shift(r, g, b, a = 1) {
     if (made.has([r, g, b, a].join(','))) return [r, g, b, a];
-    const out = P.light ? light(r, g, b, a) : [...shift1(r, g, b), a]; made.add(out.join(',')); return out;
+    let out;
+    if (P.mixed) {                                                    // gold sky, dark cards: darks stay dark (and get more solid), brights are recoloured
+      const [h, s0, l] = toHsl(r, g, b);
+      if (l < 0.5 && ((h >= 215 && h < 315) || s0 < 0.12)) {
+        const c = toRgb(P.bg, s0 < 0.12 ? s0 : clamp(s0 * P.bgS + (P.bgAdd || 0), 0, 1), clamp((s0 < 0.12 ? l : l * P.bgL), 0, P.bgMax || 0.5));
+        out = [...c, a < 1 ? +Math.min(0.97, a + 0.38).toFixed(3) : 1];
+      } else out = [...shift1(r, g, b), a];
+    } else out = P.light ? light(r, g, b, a) : [...shift1(r, g, b), a];
+    made.add(out.join(',')); return out;
   }
   // Daylight: light background, white cards, dark ink text, vivid accents.
   function light(r, g, b, a) {
@@ -167,6 +175,45 @@
     #splash .sub, #splash .tap { -webkit-text-fill-color: currentColor; background: none !important; color: rgb(${P.muted}) !important; text-shadow: none !important; opacity: 1 !important; }
     .ring::after { background: radial-gradient(circle at 40% 30%, rgba(255, 255, 255, .95), rgba(255, 244, 225, .9)) !important; box-shadow: inset 0 2px 6px rgba(80, 40, 10, .18) !important; }
     h1.brand span, #splash .title { -webkit-text-fill-color: currentColor; background: none !important; color: rgb(${P.ink}) !important; text-shadow: none !important; }
+  `;
+  if (P.mixed) extra.textContent += `
+    header { background: ${P.bar} !important; border-bottom: 2px solid rgba(255, 214, 120, .75) !important; }
+    #nav { background: ${P.bar} !important; border-top: 2px solid rgba(255, 214, 120, .75) !important; box-shadow: 0 -8px 24px rgba(60, 20, 0, .25) !important; }
+    #nav button span:last-child { color: #ffe9b5 !important; }
+    #homeGold stop, #gearGold stop { stop-color: #fff1c4; }
+    #pageName, #pageName * { color: ${P.ink} !important; text-shadow: none !important; }
+    .quote, .quote *, .greet, .greet * { color: ${P.ink} !important; text-shadow: none !important; }
+    #splash .sub, #splash .tap { color: ${P.ink} !important; -webkit-text-fill-color: currentColor; background: none !important; text-shadow: none !important; opacity: 1 !important; }
+    #splash .title, h1.brand span { background: none !important; -webkit-text-fill-color: currentColor; text-shadow: none !important; }
+    #splash .title { color: ${P.bar} !important; }
+    h1.brand span { color: #fff1c4 !important; }
+    .card { box-shadow: 0 12px 28px rgba(70, 25, 0, .35), 0 1px 0 rgba(255, 255, 255, .22) inset !important; }
+  `;
+  if (P.goldTouch) extra.textContent += `
+    /* gold edges on the cards */
+    .card::before { padding: 1.6px !important; background: linear-gradient(140deg, rgba(255, 244, 190, 1) 0%, rgba(255, 207, 100, .85) 18%, rgba(255, 190, 80, .25) 42%, transparent 62%, rgba(255, 190, 90, .35) 85%, rgba(255, 214, 120, .8) 100%) !important; }
+    .card { box-shadow: 0 12px 28px rgba(80, 40, 0, .30), 0 0 0 1px rgba(255, 205, 100, .35), 0 1px 0 rgba(255, 255, 255, .35) inset !important; }
+    /* gold tabs */
+    .tabs, .seg { background: rgba(20, 70, 110, .45) !important; border: 1.5px solid rgba(255, 207, 100, .75) !important; }
+    .tabs button, .seg button, .cc-tabs button:not(.on) { color: #ffe9b0 !important; background: none !important; }
+    .tabs button.on, .seg button.on, .cc-tabs button.on { background: linear-gradient(180deg, #fff0b8 0%, #ffcc55 55%, #f5a623 100%) !important; color: #4a2508 !important; text-shadow: none !important; box-shadow: 0 1px 0 rgba(255, 255, 255, .8) inset, 0 3px 10px rgba(120, 60, 0, .35) !important; }
+    /* gold boxes inside the cards */
+    button.tile, .checkin, button.mline, button.ghost, .btn.ghost { background: linear-gradient(180deg, #fff1c4 0%, #ffd987 55%, #ffc363 100%) !important; border: 1px solid rgba(255, 240, 190, .9) !important; color: #4a2508 !important; text-shadow: none !important; box-shadow: 0 1px 0 rgba(255, 255, 255, .85) inset, 0 4px 10px rgba(70, 35, 0, .28) !important; }
+    button.tile *, .checkin *, button.mline *, button.ghost *, .btn.ghost * { color: #4a2508 !important; text-shadow: none !important; }
+    button.tile small, .checkin small, button.tile .muted, .checkin .muted { color: #7a4a1c !important; }
+    button.tile::before, .checkin::before, button.mline::before, button.ghost::before { display: none !important; }
+    /* flashy hot-pink pills */
+    .chip { background: linear-gradient(180deg, #ff6bb8 0%, #ff2d95 55%, #e0147d 100%) !important; border: 1px solid rgba(255, 190, 225, .95) !important; color: #ffffff !important; font-weight: 700; box-shadow: 0 0 12px rgba(255, 45, 149, .55), 0 1px 0 rgba(255, 255, 255, .55) inset !important; }
+    .chip * { color: #ffffff !important; }
+    .tab-count { background: #ff2d95 !important; box-shadow: 0 0 8px rgba(255, 45, 149, .7); }
+    .tabs, .seg { border-radius: 16px !important; }
+    .cc-act { background: linear-gradient(180deg, #fff1c4 0%, #ffd987 55%, #ffc363 100%) !important; border: 1px solid rgba(255, 240, 190, .9) !important; box-shadow: 0 1px 0 rgba(255, 255, 255, .85) inset, 0 4px 10px rgba(70, 35, 0, .28) !important; }
+    .cc-act::before { display: none !important; }
+    .cc-act span { color: #4a2508 !important; text-shadow: none !important; font-weight: 700; }
+    .cc-stats b, .cc-hours b { color: #ffe27a !important; text-shadow: 0 1px 2px rgba(0, 40, 80, .45); }
+    .cc-stats small, .cc-hours span, .cc-hours small { color: #e9f6ff !important; }
+    .stat { background: linear-gradient(180deg, rgba(255, 226, 190, .30), rgba(255, 200, 150, .12)) !important; border: 1px solid rgba(255, 215, 150, .55) !important; }
+    .stat b { color: #fff0c0 !important; text-shadow: none !important; }
   `;
   document.head.appendChild(extra); extra.__cc = 1; try { done.add(extra.sheet); } catch (e) {}
 
