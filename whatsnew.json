@@ -1,0 +1,14 @@
+{
+  "releases": [
+    {
+      "id": "2026-12-04-a",
+      "date": "4 December 2026",
+      "title": "A fresh new look",
+      "items": [
+        { "icon": "💚", "title": "Emerald and gold", "text": "Brighter green, darker cards and gold lining, with whiter writing so everything is easier to read." },
+        { "icon": "🏋️", "title": "A new app icon", "text": "A gold dumbbell and star, made just for Starlit Coach. Re-add the app to your home screen to see it." },
+        { "icon": "🔔", "title": "News in the app", "text": "Whenever something new arrives, a note like this will pop up to tell you what it is." }
+      ]
+    }
+  ]
+}
